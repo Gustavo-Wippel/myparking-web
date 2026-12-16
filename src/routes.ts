@@ -6,6 +6,8 @@ export const ROUTES = {
   setPassword: '/definir-senha',
   resetPassword: '/redefinir-senha',
   tenants: '/empresas',
+  // As Vagas livres de cada Unidade: a primeira tela dos Perfis da Empresa (plano 004, T8.2).
+  home: '/inicio',
   units: '/unidades',
   team: '/equipe',
   stays: '/estadias',

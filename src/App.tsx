@@ -3,6 +3,7 @@ import { Navigate, Outlet, Route, Routes } from 'react-router';
 import { useSession } from './auth/session';
 import { TopBar } from './components/TopBar';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
+import { HomePage } from './pages/home/HomePage';
 import { LoginPage } from './pages/LoginPage';
 import { TenantsPage } from './pages/platform/TenantsPage';
 import { SetPasswordPage } from './pages/SetPasswordPage';
@@ -30,6 +31,7 @@ export function App() {
         {/* Logado: a barra de cima e o conteúdo */}
         <Route element={<LoggedIn />}>
           <Route path={ROUTES.tenants} element={<TenantsPage />} />
+          <Route path={ROUTES.home} element={<HomePage />} />
           <Route path={ROUTES.units} element={<UnitsPage />} />
           <Route path={`${ROUTES.units}/:unitId/tabela-de-precos`} element={<PriceTablePage />} />
           <Route path={ROUTES.team} element={<TeamPage />} />

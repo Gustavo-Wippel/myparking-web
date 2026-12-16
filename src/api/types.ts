@@ -127,14 +127,50 @@ export interface RegisteredUserResponse {
 
 // --- A Empresa (/units, /users, /stays) ---
 
+/** As Vagas configuradas de uma Unidade, por tipo (plano 005 da API, T3.2). */
+export interface Capacity {
+  car: number;
+  motorcycle: number;
+}
+
 export interface UnitResponse {
   id: number;
   name: string;
   address: string;
   city: string;
   state: string;
+  capacity: Capacity;
+  /** A Política de lotação: com a Unidade lotada, o Check-in passa (true) ou é recusado (false). */
+  overCapacityAllowed: boolean;
   createdAt: IsoInstant;
   updatedAt: IsoInstant;
+}
+
+/** O corpo do POST /units e do PUT /units/{id}. */
+export interface UnitRequest {
+  name: string;
+  address: string;
+  city: string;
+  state: string;
+  capacity: Capacity;
+  overCapacityAllowed: boolean;
+}
+
+/** As Vagas de um tipo: `available` nunca é negativo; acima da Capacidade, o excedente está em `occupancy`. */
+export interface Spots {
+  capacity: number;
+  occupancy: number;
+  available: number;
+}
+
+/** Uma linha do GET /units/occupancy (plano 005 da API, T3.4). */
+export interface UnitOccupancyResponse {
+  id: number;
+  name: string;
+  address: string;
+  overCapacityAllowed: boolean;
+  car: Spots;
+  motorcycle: Spots;
 }
 
 export interface Rates {

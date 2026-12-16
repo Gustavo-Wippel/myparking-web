@@ -32,18 +32,25 @@ test.describe('com a Sessão do Gestor', () => {
     await page.goto('/unidades');
     await expect(page.getByText(`Os pátios de ${runData().tenant.name}.`, { exact: false })).toBeVisible();
 
-    await test.step('cria a Unidade; a API põe a UF em maiúsculas', async () => {
+    await test.step('cria a Unidade com as Vagas; a API põe a UF em maiúsculas', async () => {
       await page.getByRole('button', { name: 'Nova Unidade' }).click();
       const form = page.getByRole('form', { name: 'Nova Unidade' });
       await form.getByRole('button', { name: 'Salvar' }).click();
       await expect(form.getByText('Nome é obrigatório')).toBeVisible(); // a tela ajuda antes de chamar a API
       await form.getByLabel('Nome').fill(UNIT.name);
       await form.getByLabel('Endereço').fill(UNIT.address);
-      await form.getByLabel('Cidade').fill(UNIT.city);
+      await form.getByRole('textbox', { name: /^Cidade/ }).fill(UNIT.city); // só o campo: "Capacidade" também contém "cidade"
       await form.getByLabel('UF').fill(UNIT.state);
+      await form.getByLabel('Vagas de carro').fill('-1');
+      await form.getByRole('button', { name: 'Salvar' }).click();
+      await expect(form.getByText('Capacidade de carros deve ser um número inteiro, sem sinal')).toBeVisible();
+      await expect(form.getByText('Capacidade de motos é obrigatória')).toBeVisible();
+      await form.getByLabel('Vagas de carro').fill('40');
+      await form.getByLabel('Vagas de moto').fill('10');
       await form.getByRole('button', { name: 'Salvar' }).click();
       await expect(page.getByRole('status').filter({ hasText: `${UNIT.name} criada.` })).toBeVisible();
       await expect(rowOf(page, UNIT.name)).toContainText('Curitiba/PR');
+      await expect(rowOf(page, UNIT.name)).toContainText('40 carros · 10 motos');
     });
 
     await test.step('a busca no navegador ignora maiúsculas e acentos (RN-09)', async () => {
@@ -108,7 +115,7 @@ test.describe('com a Sessão da Consultora', () => {
 
   test('a Consultora vê as Unidades e a Tabela, sem os botões de alterar', async ({ page }) => {
     await page.goto('/unidades');
-    await expect(page.getByRole('navigation', { name: 'Menu' }).getByRole('link')).toHaveText(['Unidades', 'Estadias']);
+    await expect(page.getByRole('navigation', { name: 'Menu' }).getByRole('link')).toHaveText(['Início', 'Unidades', 'Estadias']);
     await expect(page.getByText('Consultor', { exact: true })).toBeVisible();
     const row = rowOf(page, UNIT.name);
     await expect(row).toBeVisible();

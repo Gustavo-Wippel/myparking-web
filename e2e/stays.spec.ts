@@ -16,8 +16,8 @@ test('o Operador vê só a Unidade dele, faz o Check-in e o Checkout', async ({ 
   // O Gestor prepara pela API: duas Unidades com tabela, e só a primeira atribuída ao Operador.
   const gestor = await ApiClient.open(playwright);
   await gestor.login(run.manager.email, run.manager.password, run.tenant.slug);
-  const mine = await gestor.post<UnitResponse>('/units', { name: `Pátio do Operador ${id}`, address: 'Rua A, 1', city: 'Joinville', state: 'SC' });
-  const other = await gestor.post<UnitResponse>('/units', { name: `Pátio de Outro ${id}`, address: 'Rua B, 2', city: 'Joinville', state: 'SC' });
+  const mine = await gestor.post<UnitResponse>('/units', { name: `Pátio do Operador ${id}`, address: 'Rua A, 1', city: 'Joinville', state: 'SC', capacity: { car: 50, motorcycle: 20 }, overCapacityAllowed: false });
+  const other = await gestor.post<UnitResponse>('/units', { name: `Pátio de Outro ${id}`, address: 'Rua B, 2', city: 'Joinville', state: 'SC', capacity: { car: 50, motorcycle: 20 }, overCapacityAllowed: false });
   for (const unit of [mine, other]) {
     await gestor.put(`/units/${unit.id}/price-table`, { car: RATES, motorcycle: RATES });
   }
@@ -43,7 +43,7 @@ test('o Operador vê só a Unidade dele, faz o Check-in e o Checkout', async ({ 
   const row = page.getByRole('table', { name: 'Estadias em aberto' }).getByRole('row').filter({ hasText: plate });
   async function checkIn(typed: string) {
     await page.getByRole('button', { name: 'Check-in' }).click();
-    const dialog = page.getByRole('dialog');
+    const dialog = page.getByRole('dialog', { name: 'Check-in' }); // pelo nome: a lista de Modelo, fechando, também é um dialog
     await dialog.getByLabel('Placa').fill(typed);
     await dialog.getByRole('button', { name: /Marca/ }).click();
     await page.getByRole('option', { name: brand.name, exact: true }).click();

@@ -21,7 +21,7 @@ test('o Gestor cadastra, atribui Unidades, muda o Perfil e revoga', async ({ pag
   // Uma Unidade para atribuir, criada pela API (a tela de Unidades já tem o próprio teste).
   const gestor = await ApiClient.open(playwright);
   await gestor.login(run.manager.email, run.manager.password, run.tenant.slug);
-  const unit = await gestor.post<UnitResponse>('/units', { name: `Unidade Equipe ${id}`, address: 'Rua E2E, 1', city: 'Joinville', state: 'SC' });
+  const unit = await gestor.post<UnitResponse>('/units', { name: `Unidade Equipe ${id}`, address: 'Rua E2E, 1', city: 'Joinville', state: 'SC', capacity: { car: 50, motorcycle: 20 }, overCapacityAllowed: false });
   await gestor.dispose();
 
   await page.goto('/equipe');

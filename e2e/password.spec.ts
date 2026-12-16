@@ -68,7 +68,7 @@ test('o Convite: o token sai da barra, as regras ao digitar e o link vale uma ve
     await page.getByLabel('E-mail').fill(email);
     await page.getByLabel('Senha').fill(password);
     await page.getByRole('button', { name: 'Entrar' }).click();
-    await expect(page).toHaveURL(/\/estadias$/);
+    await expect(page).toHaveURL(/\/inicio$/);
   });
 
   await test.step('o link usado de novo mostra o erro da API, com o código', async () => {

@@ -16,15 +16,15 @@ test.describe('com a Sessão do Operador', () => {
     await expect(alert).toContainText(/Código: [0-9a-f-]{36}/);
     await expect(page).toHaveURL(/\/equipe$/); // não foi para o login
     await page.getByRole('link', { name: 'Voltar para o início' }).click();
-    await expect(page).toHaveURL(/\/estadias$/);
-    await expect(page.getByRole('navigation', { name: 'Menu' }).getByRole('link')).toHaveText(['Estadias']);
+    await expect(page).toHaveURL(/\/inicio$/);
+    await expect(page.getByRole('navigation', { name: 'Menu' }).getByRole('link')).toHaveText(['Início', 'Estadias']);
   });
 
   test('o endereço de uma Unidade que não é dele responde 404, como uma que não existe (RN-15 da análise 003)', async ({ page, playwright }) => {
     const run = runData();
     const gestor = await ApiClient.open(playwright);
     await gestor.login(run.manager.email, run.manager.password, run.tenant.slug);
-    const other = await gestor.post<UnitResponse>('/units', { name: 'Pátio sem o Operador', address: 'Rua C, 3', city: 'Joinville', state: 'SC' });
+    const other = await gestor.post<UnitResponse>('/units', { name: 'Pátio sem o Operador', address: 'Rua C, 3', city: 'Joinville', state: 'SC', capacity: { car: 50, motorcycle: 20 }, overCapacityAllowed: false });
     await gestor.dispose();
 
     await page.goto(`/estadias?unidade=${other.id}`);
@@ -49,7 +49,7 @@ test.describe('com a Sessão do Gestor da rodada', () => {
     const run = runData();
     const gestor = await ApiClient.open(playwright);
     await gestor.login(run.manager.email, run.manager.password, run.tenant.slug);
-    const own = await gestor.post<UnitResponse>('/units', { name: 'Pátio da rodada', address: 'Rua D, 4', city: 'Joinville', state: 'SC' });
+    const own = await gestor.post<UnitResponse>('/units', { name: 'Pátio da rodada', address: 'Rua D, 4', city: 'Joinville', state: 'SC', capacity: { car: 50, motorcycle: 20 }, overCapacityAllowed: false });
     await gestor.dispose();
 
     await page.goto('/unidades');
@@ -80,7 +80,7 @@ test('o Admin suspende a Empresa, e a próxima ação do Gestor leva ao login co
   await page.getByLabel('E-mail').fill(run.manager.email);
   await page.getByLabel('Senha').fill(run.manager.password);
   await page.getByRole('button', { name: 'Entrar' }).click();
-  await expect(page).toHaveURL(/\/unidades$/);
+  await expect(page).toHaveURL(/\/inicio$/);
 
   const admin = await ApiClient.open(playwright);
   const credentials = adminCredentials();

@@ -19,8 +19,8 @@ test('o Gestor entra direto, vê o menu dele e continua logado depois do F5', as
   const { manager, tenant } = runData();
   await fillLogin(page, manager.email, manager.password);
 
-  await expect(page).toHaveURL(/\/unidades$/);
-  await expect(menu(page)).toHaveText(['Unidades', 'Equipe', 'Estadias']);
+  await expect(page).toHaveURL(/\/inicio$/);
+  await expect(menu(page)).toHaveText(['Início', 'Unidades', 'Equipe', 'Estadias']);
   const bar = page.getByRole('banner');
   await expect(bar).toContainText(manager.name);
   await expect(bar).toContainText(tenant.name);
@@ -29,16 +29,16 @@ test('o Gestor entra direto, vê o menu dele e continua logado depois do F5', as
 
   // O F5: a página recarrega, o cookie HttpOnly continua no navegador, e o /auth/me reconhece a Sessão.
   await page.reload();
-  await expect(page).toHaveURL(/\/unidades$/);
+  await expect(page).toHaveURL(/\/inicio$/);
   await expect(bar).toContainText(manager.name);
 });
 
-test('o Operador vê só as Estadias', async ({ page }) => {
+test('o Operador vê só o Início e as Estadias', async ({ page }) => {
   const { operator } = runData();
   await fillLogin(page, operator.email, operator.password);
 
-  await expect(page).toHaveURL(/\/estadias$/);
-  await expect(menu(page)).toHaveText(['Estadias']);
+  await expect(page).toHaveURL(/\/inicio$/);
+  await expect(menu(page)).toHaveText(['Início', 'Estadias']);
   await expect(page.getByRole('banner').getByText('Operador', { exact: true })).toBeVisible();
 });
 
@@ -61,8 +61,8 @@ test('o Admin escolhe a Plataforma ou uma Empresa, com a busca', async ({ page }
   // Entra na Empresa da rodada, e não na demo-b, para não deixar rastro do Admin nos dados da demonstração.
   await search.fill(tenant.slug);
   await options.filter({ hasText: tenant.name }).click();
-  await expect(page).toHaveURL(/\/unidades$/);
-  await expect(menu(page)).toHaveText(['Unidades', 'Equipe', 'Estadias']);
+  await expect(page).toHaveURL(/\/inicio$/);
+  await expect(menu(page)).toHaveText(['Início', 'Unidades', 'Equipe', 'Estadias']);
   const bar = page.getByRole('banner');
   await expect(bar).toContainText(`em ${tenant.name}`);
   // Numa Empresa, o role do Admin é MANAGER; o chip diz Admin pelo platformAdmin da resposta.
@@ -81,7 +81,7 @@ test('o Admin escolhe a Plataforma ou uma Empresa, com a busca', async ({ page }
 test('depois de sair, as telas logadas levam ao login', async ({ page }) => {
   const { manager } = runData();
   await fillLogin(page, manager.email, manager.password);
-  await expect(page).toHaveURL(/\/unidades$/);
+  await expect(page).toHaveURL(/\/inicio$/);
 
   await page.getByRole('button', { name: 'Sair' }).click();
   await expect(page).toHaveURL(/\/login$/);

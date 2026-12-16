@@ -71,6 +71,7 @@ export interface MenuItem {
  * quem decide é a API, e uma chamada sem permissão continua recebendo 403.
  */
 export function menuOf(session: SessionResponse): MenuItem[] {
+  const home = { label: 'Início', to: ROUTES.home };
   const units = { label: 'Unidades', to: ROUTES.units };
   const team = { label: 'Equipe', to: ROUTES.team };
   const stays = { label: 'Estadias', to: ROUTES.stays };
@@ -78,17 +79,20 @@ export function menuOf(session: SessionResponse): MenuItem[] {
     case 'PLATFORM_ADMIN':
       return [{ label: 'Empresas', to: ROUTES.tenants }];
     case 'MANAGER':
-      return [units, team, stays];
+      return [home, units, team, stays];
     case 'OPERATOR':
-      return [stays];
+      return [home, stays];
     case 'CONSULTANT':
-      return [units, stays];
+      return [home, units, stays];
   }
 }
 
-/** A primeira tela depois do login: a primeira do menu, exceto o Consultor, que vai às Estadias (o design). */
+/**
+ * A primeira tela depois do login: a primeira do menu. Na Empresa, o Início com as Vagas, para os três Perfis
+ * (plano 004, T8.2; antes, o Consultor ia às Estadias e os outros à primeira do menu). Na Plataforma, Empresas.
+ */
 export function homeOf(session: SessionResponse): string {
-  return session.role === 'CONSULTANT' ? ROUTES.stays : menuOf(session)[0].to;
+  return menuOf(session)[0].to;
 }
 
 /**

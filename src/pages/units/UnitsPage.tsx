@@ -1,8 +1,8 @@
-import { Alert, Button, Card, SearchField, Spinner } from '@heroui/react';
+import { Alert, Button, Card, Description, Label, SearchField, Spinner, Switch } from '@heroui/react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { api, toApiError, type ApiError } from '../../api/api';
-import type { UnitResponse } from '../../api/types';
+import type { UnitRequest, UnitResponse } from '../../api/types';
 import { canManage, useSession } from '../../auth/session';
 import { ErrorMessage } from '../../components/ErrorMessage';
 import { Field } from '../../components/Field';
@@ -11,8 +11,10 @@ import { normalize } from '../../utils/text';
 
 const UFS = 'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
 
-type Draft = { name: string; address: string; city: string; state: string };
-const BLANK: Draft = { name: '', address: '', city: '', state: '' };
+/** O formulário como foi digitado: as Vagas são texto até virar número no envio. */
+type Draft = { name: string; address: string; city: string; state: string; car: string; motorcycle: string };
+const BLANK: Draft = { name: '', address: '', city: '', state: '', car: '', motorcycle: '' };
+const MAX_CAPACITY = 9999;
 
 /** As regras e as mensagens do UnitRequest da API, para a tela ajudar antes de enviar; a API confere de novo. */
 function problemsOf(draft: Draft): Partial<Record<keyof Draft, string>> {
@@ -26,6 +28,15 @@ function problemsOf(draft: Draft): Partial<Record<keyof Draft, string>> {
   text('address', 'Endereço', 200, 'obrigatório');
   text('city', 'Cidade', 100, 'obrigatória');
   if (!UFS.includes(draft.state.trim().toUpperCase())) problems.state = 'UF deve ser uma das 27 siglas (ex.: SC)';
+  // As Vagas: um inteiro de 0 a 9.999, com as mensagens do CapacityRequest da API.
+  const spots = (key: 'car' | 'motorcycle', label: string) => {
+    const value = draft[key].trim();
+    if (!value) problems[key] = `Capacidade de ${label} é obrigatória`;
+    else if (!/^\d+$/.test(value)) problems[key] = `Capacidade de ${label} deve ser um número inteiro, sem sinal`;
+    else if (Number(value) > MAX_CAPACITY) problems[key] = `Capacidade de ${label} deve ser no máximo ${MAX_CAPACITY}`;
+  };
+  spots('car', 'carros');
+  spots('motorcycle', 'motos');
   return problems;
 }
 
@@ -43,6 +54,7 @@ export function UnitsPage() {
   // null: o formulário fechado; 'new': uma Unidade nova; um número: a Unidade em edição.
   const [editing, setEditing] = useState<'new' | number | null>(null);
   const [draft, setDraft] = useState<Draft>(BLANK);
+  const [overCapacityAllowed, setOverCapacityAllowed] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<ApiError | null>(null);
@@ -57,7 +69,19 @@ export function UnitsPage() {
 
   function open(target: 'new' | UnitResponse) {
     setEditing(target === 'new' ? 'new' : target.id);
-    setDraft(target === 'new' ? BLANK : { name: target.name, address: target.address, city: target.city, state: target.state });
+    setDraft(
+      target === 'new'
+        ? BLANK
+        : {
+            name: target.name,
+            address: target.address,
+            city: target.city,
+            state: target.state,
+            car: String(target.capacity.car),
+            motorcycle: String(target.capacity.motorcycle),
+          },
+    );
+    setOverCapacityAllowed(target === 'new' ? false : target.overCapacityAllowed);
     setSubmitted(false);
     setSaveError(null);
     setNotice(null);
@@ -73,10 +97,19 @@ export function UnitsPage() {
     setSaveError(null);
     try {
       // A API tira os espaços das pontas e põe a UF em maiúsculas (UnitRequest); a tela manda como foi digitado.
+      // A Ocupação não é conferida aqui: ela muda a cada Check-in, e quem decide é a API, com a trava (409).
+      const body: UnitRequest = {
+        name: draft.name,
+        address: draft.address,
+        city: draft.city,
+        state: draft.state,
+        capacity: { car: Number(draft.car), motorcycle: Number(draft.motorcycle) },
+        overCapacityAllowed,
+      };
       const saved =
         editing === 'new'
-          ? (await api.post<UnitResponse>('/units', draft)).data
-          : (await api.put<UnitResponse>(`/units/${editing}`, draft)).data;
+          ? (await api.post<UnitResponse>('/units', body)).data
+          : (await api.put<UnitResponse>(`/units/${editing}`, body)).data;
       setUnits((current) =>
         [...(current ?? []).filter((unit) => unit.id !== saved.id), saved].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')),
       );
@@ -96,11 +129,14 @@ export function UnitsPage() {
   const local = submitted ? problemsOf(draft) : {};
   const term = normalize(query.trim());
   const rows = (units ?? []).filter((unit) => !term || normalize(`${unit.name} ${unit.address} ${unit.city}`).includes(term));
-  const field = (key: keyof Draft, label: string, span: string) => (
+  // O nome do campo na API: as Vagas chegam como capacity.car e capacity.motorcycle nos erros de validação.
+  const apiName = (key: keyof Draft) => (key === 'car' || key === 'motorcycle' ? `capacity.${key}` : key);
+  const field = (key: keyof Draft, label: string, span: string, numeric = false) => (
     <div className={span}>
       <Field
         label={label}
-        name={key}
+        name={apiName(key)}
+        inputMode={numeric ? 'numeric' : undefined}
         value={draft[key]}
         onChange={(value) => setDraft((current) => ({ ...current, [key]: value }))}
         error={saveError}
@@ -153,6 +189,23 @@ export function UnitsPage() {
               {field('address', 'Endereço', 'col-span-2')}
               {field('city', 'Cidade', 'col-span-3')}
               {field('state', 'UF', 'col-span-1')}
+              {field('car', 'Vagas de carro', 'col-span-2', true)}
+              {field('motorcycle', 'Vagas de moto', 'col-span-2', true)}
+              <div className="col-span-4">
+                <Switch isSelected={overCapacityAllowed} onChange={setOverCapacityAllowed}>
+                  <Switch.Content>
+                    <Switch.Control>
+                      <Switch.Thumb />
+                    </Switch.Control>
+                    <div className="flex flex-col">
+                      <Label>Permitir Check-in acima da Capacidade</Label>
+                      <Description>
+                        Desligado, a Unidade lotada recusa o Check-in. Ligado, o Check-in passa e o excedente aparece no Início.
+                      </Description>
+                    </div>
+                  </Switch.Content>
+                </Switch>
+              </div>
             </Card.Content>
             <Card.Footer className="justify-end gap-2">
               <Button variant="tertiary" onPress={() => setEditing(null)} isDisabled={saving}>
@@ -190,9 +243,10 @@ export function UnitsPage() {
           <table className="table__content w-full border-separate border-spacing-0" aria-label="Unidades">
             <thead className="table__header">
               <tr className="table__row">
-                <th className="table__column w-[28%]" scope="col">Unidade</th>
-                <th className="table__column w-[32%]" scope="col">Endereço</th>
-                <th className="table__column w-[18%]" scope="col">Cidade</th>
+                <th className="table__column w-[22%]" scope="col">Unidade</th>
+                <th className="table__column w-[26%]" scope="col">Endereço</th>
+                <th className="table__column w-[14%]" scope="col">Cidade</th>
+                <th className="table__column w-[16%]" scope="col">Vagas</th>
                 <th className="table__column w-[22%] text-right" scope="col">Ações</th>
               </tr>
             </thead>
@@ -205,6 +259,10 @@ export function UnitsPage() {
                   <td className="table__cell">{unit.address}</td>
                   <td className="table__cell">
                     {unit.city}/{unit.state}
+                  </td>
+                  <td className="table__cell">
+                    <span>{unit.capacity.car} carros · {unit.capacity.motorcycle} motos</span>
+                    {unit.overCapacityAllowed && <span className="block text-xs text-(--muted)">aceita acima da Capacidade</span>}
                   </td>
                   <td className="table__cell text-right">
                     <div className="flex justify-end gap-2">
