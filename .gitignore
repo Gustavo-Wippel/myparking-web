@@ -1,0 +1,9 @@
+node_modules/
+dist/
+*.local
+.env
+.env.*
+# Playwright (T3.3)
+test-results/
+playwright-report/
+playwright/.auth/
