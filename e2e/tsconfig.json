@@ -1,0 +1,9 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"],
+    // O Node roda o .ts direto e exige a extensão no import (src/**/*.test.ts).
+    "allowImportingTsExtensions": true
+  },
+  "include": [".", "../playwright.config.ts", "../src/**/*.test.ts"]
+}

@@ -1,0 +1,3 @@
+/* A ordem importa: o Tailwind primeiro, depois os estilos do HeroUI v3 (a mesma versão do design, P4). */
+@import "tailwindcss";
+@import "@heroui/styles";
