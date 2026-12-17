@@ -15,6 +15,8 @@ React 19, TypeScript 7, Vite 8, HeroUI v3 com Tailwind v4, React Router 8 (modo 
 ## Como subir
 Precisa do **Node 22.22 ou mais novo** (o React Router 8 pede; o `.npmrc` faz o install falhar num Node mais velho).
 
+No Linux, o passo a passo do zero, da instalação às telas abertas, está em [rodar-no-linux.md](../api/docs/rodar-no-linux.md), no repositório da API.
+
 1. No [repositório da API](https://github.com/Gustavo-Wippel/myparking-api), com o `.env` dos segredos preenchido (ADR 0004 de lá), suba os bancos e o Mailpit e depois a API:
    ```bash
    docker compose up -d --wait
